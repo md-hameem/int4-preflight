@@ -21,7 +21,10 @@ Output is JSON. Exit **0** means all selected widths divide evenly, **1** means 
 
 ## What counts as a candidate?
 
-Headers do not identify PyTorch module classes. The CLI assumes standard dense linear layout `[out_features, in_features]`. By default it checks rank-two keys matching `*weight`. Repeated `--include` globs replace this default. Repeated `--exclude` globs take precedence. Glob matching is case sensitive.
+Headers do not identify PyTorch module classes. By default the CLI checks only rank-two keys ending in `.weight`. Repeated `--include` globs replace this default. Repeated `--exclude` globs take precedence. Glob matching is case sensitive.
+
+- Tied output heads can appear as runtime `nn.Linear` modules without a separate `lm_head.weight` in the checkpoint, as in the SmolLM2 and Qwen2.5 examples below. Counts cover stored matrices only.
+- The check assumes `nn.Linear` layout `[out_features, in_features]`. GPT-2 `Conv1D` stores transposed weights, so its input width is on the other axis.
 
 The CLI strips a trailing `.weight` and compares the final path component, lowercased, against [EMBEDDING_NAMES](int4_preflight.py). Names like `embed_tokens`, `word_embeddings`, `embed_positions`, `pos_embed`, `wte` and `wpe` go into `suspected_embeddings` and stay out of totals. Bare `pos_embed` is already outside the default glob. A nested projection like `embeddings.projection.weight` remains eligible. Use `--keep-embeddings` to disable the heuristic.
 

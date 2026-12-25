@@ -105,7 +105,7 @@ def main():
     p.add_argument("--keep-embeddings", action="store_true",
                    help="disable the embedding name heuristic")
     p.add_argument("--group", type=int, choices=(32, 64, 128, 256), default=128)
-    p.add_argument("--include", action="append", help="weight name glob (default *weight)")
+    p.add_argument("--include", action="append", help="weight name glob (default *.weight)")
     p.add_argument("--exclude", action="append", default=[], help="intentional skip glob")
     args = p.parse_args()
     shapes = {}
@@ -115,7 +115,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             p.error(f"{path}: {exc}")
         for k, v in matrices.items():
-            if any(fnmatchcase(k, g) for g in (args.include or ["*weight"])):
+            if any(fnmatchcase(k, g) for g in (args.include or ["*.weight"])):
                 if k in shapes:
                     p.error(f"duplicate key across shards: {k}")
                 shapes[k] = v

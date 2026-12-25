@@ -45,15 +45,20 @@ class Preflight(unittest.TestCase):
     def test_cli(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "small.safetensors"
-            raw = json.dumps({"x.weight": {"shape": [1, 64], "dtype": "F32",
-                                            "data_offsets": [0, 256]}}).encode()
-            path.write_bytes(len(raw).to_bytes(8, "little") + raw + bytes(256))
+            names = ["x.weight", "relative_position_bias_table", "x.other_weight"]
+            raw = json.dumps({name: {"shape": [1, 64], "dtype": "F32",
+                                     "data_offsets": [256*i, 256*(i+1)]}
+                              for i, name in enumerate(names)}).encode()
+            path.write_bytes(len(raw).to_bytes(8, "little") + raw + bytes(256 * len(names)))
             for flags, expected in [([], 1), (["--group", "64"], 0),
                                     (["--exclude", "*"], 2)]:
                 cmd = [sys.executable, str(Path(__file__).with_name("int4_preflight.py")),
                        str(path), *flags]
                 result = subprocess.run(cmd, capture_output=True)
                 self.assertEqual(result.returncode, expected, result.stderr)
+                if expected == 1:
+                    self.assertEqual(json.loads(result.stdout)["incompatible_widths"],
+                                     {"x.weight": 64})
 
     def test_torchao_5096(self):
         try:
